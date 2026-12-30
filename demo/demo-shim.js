@@ -95,10 +95,10 @@
   function loadUsers() {
     if (usersDoc) return Promise.resolve(usersDoc);
     var fallback = function () { usersDoc = { users: [{ id: 'master', name: 'Wave AVI', master: true, sha: PASS_HASH, createdAt: null }] }; return usersDoc; };
-    if (!usersRef) return Promise.resolve(fallback());
+    if (!usersRef) { var lu = lsGet(LS_USERS); if (lu && lu.users && lu.users.length) { usersDoc = lu; return Promise.resolve(usersDoc); } return Promise.resolve(fallback()); }
     return usersRef.get().then(function (snap) { var d = snap.exists ? snap.data() : null; if (d && d.users) { usersDoc = JSON.parse(JSON.stringify(d)); return usersDoc; } return fallback(); }).catch(fallback);
   }
-  function saveUsers() { return usersRef ? usersRef.set(JSON.parse(JSON.stringify(usersDoc))) : Promise.resolve(); }
+  function saveUsers() { if (usersRef) return usersRef.set(JSON.parse(JSON.stringify(usersDoc))); lsSet(LS_USERS, usersDoc); return Promise.resolve(); }
   function findByPassword(pw, exceptId) {
     var list = usersDoc.users.filter(function (u) { return u.id !== exceptId; });
     return Promise.all(list.map(function (u) { return verify(pw, u); })).then(function (r) { var i = r.indexOf(true); return i < 0 ? null : list[i]; });
@@ -199,7 +199,15 @@
   /*FXCONVERT*/
 
   // Layout: the shared store on claude.ai; elsewhere config.json next to the page.
+  // Away from claude.ai (e.g. the Vercel copy) the layout and admin users are kept in this
+  // browser, so changes survive a reload. Open the page with ?reset to start again.
+  var LS_CFG = 'wl-demo-config', LS_USERS = 'wl-demo-users';
+  try { if (/[?&]reset\b/.test(location.search)) { localStorage.removeItem(LS_CFG); localStorage.removeItem(LS_USERS); localStorage.removeItem('wl-demo-lutron'); history.replaceState(null, '', location.pathname); } } catch (e) {}
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function loadFallback() {
+    var local = lsGet(LS_CFG);
+    if (local && local.decks) { config = local; _pz = null; initLevels(false); return Promise.resolve(); }
     return realFetch('config.json').then(function (r) { return r.json(); })
       .then(function (c) { if (!config && c && c.decks) { config = c; _pz = null; initLevels(false); } })
       .catch(function () {});
@@ -268,7 +276,7 @@
         case '/api/config': {
           need();
           var next = { decks: body.decks, scenes: body.scenes, knownDefaultDecks: (config && config.knownDefaultDecks) || [], fxUpgraded: !!(config && config.fxUpgraded), areasConverted: !!(config && config.areasConverted), updatedAt: new Date().toISOString() };
-          if (!docRef) { config = next; _pz = null; initLevels(true); return json(200, { ok: true }); }
+          if (!docRef) { config = next; _pz = null; initLevels(true); lsSet(LS_CFG, next); stateEv(); return json(200, { ok: true }); }
           return docRef.set(JSON.parse(JSON.stringify(next))).then(function () { config = next; _pz = null; initLevels(true); stateEv(); return json(200, { ok: true }); })
             .catch(function (e) { return err(500, e && e.code === 'invalid_argument' ? 'This account cannot save changes. Ask the owner for edit access' : 'Save failed: ' + ((e && e.message) || e)); });
         }

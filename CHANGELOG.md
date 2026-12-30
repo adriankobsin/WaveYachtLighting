@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3 – 2026-12-30
+
+- Browser demo on Vercel: `vercel.json` builds `demo/dist` from `scripts/build-demo.js` on every push to main.
+- Away from claude.ai the demo keeps the layout and admin users in the browser (localStorage), so changes survive a reload. Open the page with `?reset` to go back to the standard layout and the default admin password.
+
 ## 1.5.2 – 2026-11-18
 
 - Admin → deck → Lights: every light of the selected circuit is listed under **Lights on the GA** with **Edit** and **Delete**, plus **Delete all lights**. Edit selects the light on the plan and opens its settings; the settings panel has **Delete this light** and **Done**.

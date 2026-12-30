@@ -220,3 +220,8 @@ deck → Lights. Older layouts with lit areas (`z`) are converted to `area` fixt
 `prototypes/fixtures/` holds the original stand-alone concept demo.
 
 Decks with `hidden: true` are not shown to the crew (Admin → Overview → Decks on the dashboard).
+
+## Browser demo on Vercel
+
+The Vercel project builds the browser demo from this repo (`vercel.json`: `node scripts/build-demo.js`, output `demo/dist`) on every push to `main`. It runs the same app as the mini PC against a simulated QSX processor. Layout edits and admin users are saved in the browser you use; add `?reset` to the address to start again from the standard layout.
+
